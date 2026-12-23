@@ -1,0 +1,8 @@
+#!/bin/sh
+# Abre la página de diagnóstico en un navegador: bin/medir [Safari|"Google Chrome"]. No necesita instalar nada.
+APP="${1:-Safari}"; PUERTO="${PUERTO:-8765}"
+cd "$(dirname "$0")/../pagina" || exit 1
+/usr/bin/python3 -m http.server "$PUERTO" --bind 127.0.0.1 >/dev/null 2>&1 &
+SRV=$!; trap 'kill $SRV 2>/dev/null' EXIT INT TERM
+sleep 1; open -a "$APP" "http://127.0.0.1:$PUERTO/" || exit 1
+echo "Abierto en $APP. Espera a que la página diga FIN. Pulsa Enter para cerrar el servidor."; read -r _
