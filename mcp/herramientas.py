@@ -1,23 +1,38 @@
 """Herramientas del MCP: navegadores del Mac y medición del bloqueo de publicidad."""
-import functools
-import http.server
 import os
 import re
 import subprocess
+import sys
 import tempfile
-import threading
-import time
+from urllib.parse import urlsplit
 
 import ventana as v
 
-AQUI = os.path.dirname(os.path.realpath(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), ".."))
+import medir  # noqa: E402
+
+
+SITIOS = ("adblock.turtlecute.org", "adblock-tester.com", "superadblocktest.com", "canyoublockit.com",
+          "coveryourtracks.eff.org", "chromewebstore.google.com", "apps.apple.com", "127.0.0.1")
+
+
+def sitio_permitido(url):
+    """Una página leída no debe poder llevar datos a otra parte: por defecto solo los sitios de la guía.
+    SITIOS_PERMITIDOS agrega otros separados por coma; `*` los permite todos."""
+    extra = [s.strip().lower() for s in os.environ.get("SITIOS_PERMITIDOS", "").split(",") if s.strip()]
+    if "*" in extra:
+        return True
+    partes = urlsplit(url)
+    sitio = (partes.hostname or "").lower()
+    return "@" not in partes.netloc and any(sitio == s or sitio.endswith("." + s) for s in (*SITIOS, *extra))
 
 
 def ventanas():
-    """Ventanas visibles con su aplicación, proceso y título."""
+    """Ventanas visibles de Safari y Chrome, con su proceso y título."""
     return [{"app": x["app_name"], "pid": x["pid"], "ventana": x["window_id"],
              "titulo": x["title"]}
-            for x in v.llamar("list_windows")["windows"] if x["is_on_screen"] and x["title"]]
+            for x in v.llamar("list_windows")["windows"] if x["app_name"] in v.NAVEGADORES
+            and x["is_on_screen"] and x["title"]]
 
 
 def leer_controles(filtro=".", app="Safari", maximo=60):
@@ -35,10 +50,12 @@ def pulsar_control(texto, rol="", app="Safari", indice=0):
 
 
 def abrir_url(url, app="Safari", pestana_nueva=True):
-    """Abre una dirección en Safari o Google Chrome."""
+    """Abre una dirección de los sitios permitidos (variable SITIOS_PERMITIDOS) en Safari o Google Chrome."""
     if not re.match(r"https?://", url) or '"' in url or "\\" in url:
         raise ValueError("solo direcciones http o https, sin comillas ni barras invertidas")
-    if app not in ("Safari", "Google Chrome"):
+    if not sitio_permitido(url):
+        raise ValueError("sitio fuera de la lista; la persona puede agregarlo en SITIOS_PERMITIDOS")
+    if app not in v.NAVEGADORES:
         raise ValueError("app debe ser Safari o Google Chrome")
     actual = "current tab" if app == "Safari" else "active tab"
     orden = (f'tell window 1 to make new tab with properties {{URL:"{url}"}}'
@@ -62,34 +79,11 @@ def capturar(app="Safari", ancho=1000):
     return v.foto(w, ruta, ancho)
 
 
-def resumir(texto):
-    """Separa lo que cargó de lo que se bloqueó en la página de diagnóstico."""
-    filas = re.findall(r"fetch=(\w+) script=(\w+) https://([^\s\"]+)", texto)
-    # Chrome rechaza HTML cargado como script: el control se mira con fetch.
-    pasan = [u for _, s, u in filas if s == "PASA" and "example.com" not in u]
-    return {"probados": max(len(filas) - 1, 0), "bloqueados": max(len(filas) - 1, 0) - len(pasan),
-            "pasan": pasan, "anuncios_reales": re.findall(r"(\w+)=REAL", texto),
-            "control_ok": any("example.com" in u and f == "PASA" for f, _, u in filas)}
-
-
-def medir_bloqueo(app="Safari", espera=9):
+def medir_bloqueo(app="Safari", espera=40):
     """Pide 15 archivos reales de publicidad y rastreo y dice cuáles deja pasar el navegador."""
-    class Silencioso(http.server.SimpleHTTPRequestHandler):
-        def log_message(self, *a):
-            pass
-    fabrica = functools.partial(Silencioso, directory=os.path.join(AQUI, "..", "pagina"))
-    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), fabrica) as srv:
-        threading.Thread(target=srv.serve_forever, daemon=True).start()
-        abrir_url(f"http://127.0.0.1:{srv.server_port}/", app)
-        fin = time.time() + espera + 12
-        while time.time() < fin:
-            time.sleep(3)
-            pid, w = v.ventana_principal(app)
-            _, arbol = v.leer(pid, w)
-            if "FIN" in arbol and "fetch=" in arbol:
-                break
-        srv.shutdown()
-    r = resumir(arbol)
+    if app not in v.NAVEGADORES:
+        raise ValueError("app debe ser Safari o Google Chrome")
+    r = medir.medir(lambda url: abrir_url(url, app), espera)
     if not r["control_ok"]:
         raise v.ErrorControl("la página de control no cargó: la medición no es válida")
     return r

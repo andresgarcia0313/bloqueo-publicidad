@@ -12,8 +12,11 @@ import time
 
 CUA = shutil.which("cua-driver") or os.path.expanduser("~/.local/bin/cua-driver")
 FILA = re.compile(r"^\s*- (?:\[(\d+)\] )?(AX\w+)(.*)$")
-SESION = "bloqueo-publicidad-mac"
+SESION = "bloqueo-publicidad"
 INTERRUPTOR_EXTENSION = re.compile(r"\[id=\S+ \(\w+\)-checkbox")
+
+
+NAVEGADORES = ("Safari", "Google Chrome")
 
 
 class ErrorControl(RuntimeError):
@@ -55,7 +58,9 @@ def buscar(arbol, patron, rol=None):
 
 
 def ventana_principal(app="Safari"):
-    """(pid, ventana) de la ventana visible más grande de la app."""
+    """(pid, ventana) de la ventana visible más grande de la app. Solo navegadores: es la única puerta a la pantalla."""
+    if app not in NAVEGADORES:
+        raise ErrorControl("app debe ser Safari o Google Chrome")
     todas = [v for v in llamar("list_windows")["windows"]
              if v["app_name"] == app and v["is_on_screen"] and v["title"]]
     if not todas:

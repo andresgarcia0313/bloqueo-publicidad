@@ -1,4 +1,4 @@
-<!doctype html><meta charset=utf-8><title>Diagnostico bloqueo</title><h1>Diagnostico</h1><pre id=o></pre>
+<!doctype html><html lang="es-CO"><meta charset=utf-8><title>Diagnostico bloqueo</title><h1>Diagnostico</h1><pre id=o></pre>
 <div id=b1 class="adsbox ad-banner textads banner-ads">x</div><ins id=b2 class="adsbygoogle" style="display:block;height:20px">x</ins><div id=b3 class="ad-container advertisement">x</div>
 <script>
 const U=["https://pagead2.googlesyndication.com/","https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js","https://ad.doubleclick.net/","https://static.doubleclick.net/","https://m.doubleclick.net/","https://securepubads.g.doubleclick.net/tag/js/gpt.js","https://www.googletagmanager.com/gtm.js?id=GTM-X","https://www.google-analytics.com/analytics.js","https://c.amazon-adsystem.com/aax2/apstag.js","https://static.criteo.net/js/ld/publishertag.js","https://cdn.taboola.com/libtrc/x/loader.js","https://widgets.outbrain.com/outbrain.js","https://connect.facebook.net/en_US/fbevents.js","https://static.hotjar.com/c/hotjar-1.js","https://mc.yandex.ru/metrika/tag.js","https://example.com/"];
@@ -7,5 +7,6 @@ const f=u=>fetch(u,{mode:"no-cors",cache:"no-store"}).then(()=>"PASA",()=>"bloqu
 const s=u=>new Promise(r=>{const e=document.createElement("script");e.src=u+(u.includes("?")?"&":"?")+"z="+Math.random();e.onload=()=>r("PASA");e.onerror=()=>r("bloqueado");document.head.append(e)});
 (async()=>{const R=await Promise.all(U.map(async u=>[u,await f(u),await s(u)]));R.forEach(([u,a,b])=>L(`fetch=${a} script=${b} ${u}`));
 for(const i of["b1","b2","b3"])L(i+" "+(document.getElementById(i).offsetHeight?"VISIBLE":"oculto"));const g=window.googletag;L("gpt="+(!g||!g.getVersion?"ausente":(g.getVersion()?"REAL":"sustituto")));
-L("ga="+(!window.ga?"ausente":(window.ga.getAll&&window.gaplugins?"REAL":"sustituto")));L("gtm="+(window.google_tag_manager?"REAL":"sustituto o ausente"));L("FIN")})();
+L("ga="+(!window.ga?"ausente":(window.ga.getAll&&window.gaplugins?"REAL":"sustituto")));L("gtm="+(window.google_tag_manager?"REAL":"sustituto o ausente"));L("FIN");
+const t=new URLSearchParams(location.search).get("t");if(t)fetch("/resultado/"+encodeURIComponent(t),{method:"POST",body:o.textContent}).then(()=>L("Resultado entregado. Ya puedes cerrar esta pestaña."))})();
 </script>

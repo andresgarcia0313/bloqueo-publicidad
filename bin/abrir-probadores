@@ -1,5 +1,0 @@
-#!/bin/sh
-# Abre los cinco probadores: bin/abrir-probadores [Safari|"Google Chrome"]
-APP="${1:-Safari}"
-for u in https://adblock.turtlecute.org/ https://adblock-tester.com/ https://superadblocktest.com/ \
-         https://canyoublockit.com/extreme-test/ https://coveryourtracks.eff.org/; do open -a "$APP" "$u"; done
